@@ -1,0 +1,17 @@
+{
+  "name": "CampusCare - University Complaint & Suggestion System",
+  "short_name": "CampusCare",
+  "description": "Technocrats Institute of Technology CampusCare Grievance Redressal & Suggestion Portal",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

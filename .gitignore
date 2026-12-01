@@ -1,0 +1,14 @@
+# Compiled & Build outputs
+campuscare-backend/target/
+campuscare-backend/config/
+campuscare-frontend/.next/
+campuscare-frontend/node_modules/
+campuscare-frontend/out/
+
+# Environment & IDE files
+.env
+.env.local
+*.log
+.DS_Store
+.idea/
+*.iml

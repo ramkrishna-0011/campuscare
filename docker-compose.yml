@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: campuscare-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: campuscare_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-campuscare123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - campuscare_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d campuscare_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./campuscare-backend
+      dockerfile: Dockerfile
+    container_name: campuscare-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: campuscare_db
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-campuscare123}
+      JWT_SECRET: ${JWT_SECRET:-CampusCareTITBhopalMCA2026SecureSecretKeyForJWTTokenSigningMin32Bytes}
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./campuscare-frontend
+      dockerfile: Dockerfile
+    container_name: campuscare-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      PORT: 3000
+      BACKEND_URL: http://backend:8080
+    ports:
+      - "3000:3000"
+
+volumes:
+  campuscare_pgdata:
