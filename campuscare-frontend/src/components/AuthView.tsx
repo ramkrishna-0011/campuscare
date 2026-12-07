@@ -68,13 +68,27 @@ export default function AuthView({ departments, onAuthenticated }: AuthViewProps
   const [departmentId, setDepartmentId] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    rollNo?: string;
+    phone?: string;
+    email?: string;
+    password?: string;
+  }>({});
+
+  const EMAIL_REGEX = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+  const ENROLLMENT_REGEX = /^[0-9]{4}[A-Za-z]{2}[0-9]{6}$/;
+  const PHONE_REGEX = /^(?:\+91[- ]?)?[6-9][0-9]{9}$/;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    if (!EMAIL_REGEX.test(email.trim())) {
+      setError("Please enter a valid email address (e.g., ramkrishna@titbhopal.edu).");
+      return;
+    }
     setLoading(true);
     try {
-      const res = await campusApi.login(email, password);
+      const res = await campusApi.login(email.trim(), password);
       onAuthenticated(res.token, res.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
@@ -86,14 +100,39 @@ export default function AuthView({ departments, onAuthenticated }: AuthViewProps
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const errs: typeof fieldErrors = {};
+
+    if (!fullName.trim()) {
+      setError("Full name is required.");
+      return;
+    }
+    if (!ENROLLMENT_REGEX.test(rollNo.trim())) {
+      errs.rollNo = "Galat Enrollment Number! 12-character T.I.T./RGPV format dalein (e.g., 0111CA251026).";
+    }
+    if (!PHONE_REGEX.test(phone.trim())) {
+      errs.phone = "Galat Phone Number! 10-digit valid mobile number dalein (e.g., 9876543210).";
+    }
+    if (!EMAIL_REGEX.test(email.trim())) {
+      errs.email = "Galat Email Address! Sahi email dalein (e.g., name@titbhopal.edu).";
+    }
+    if (password.length < 6) {
+      errs.password = "Password kam se kam 6 characters ka hona chahiye.";
+    }
+
+    setFieldErrors(errs);
+    if (Object.keys(errs).length > 0) {
+      setError("Please fix the highlighted Enrollment Number, Phone Number, or Email errors below.");
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await campusApi.registerStudent({
-        fullName,
-        email,
+        fullName: fullName.trim(),
+        email: email.trim(),
         password,
-        rollOrEmployeeId: rollNo,
-        phone,
+        rollOrEmployeeId: rollNo.trim().toUpperCase(),
+        phone: phone.trim(),
         departmentId: departmentId ? Number(departmentId) : undefined,
       });
       onAuthenticated(res.token, res.user);
@@ -293,7 +332,7 @@ export default function AuthView({ departments, onAuthenticated }: AuthViewProps
               </button>
             </form>
           ) : (
-            <form onSubmit={handleRegister} className="space-y-3.5">
+            <form onSubmit={handleRegister} noValidate className="space-y-3.5">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
                 <div className="relative">
@@ -311,37 +350,58 @@ export default function AuthView({ departments, onAuthenticated }: AuthViewProps
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Enrollment / Roll No.</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Enrollment / Roll No. *</label>
                   <div className="relative">
                     <Hash className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                     <input
                       type="text"
                       required
                       value={rollNo}
-                      onChange={(e) => setRollNo(e.target.value)}
-                      placeholder="0111CA2510XX"
-                      className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                      onChange={(e) => {
+                        setRollNo(e.target.value.toUpperCase());
+                        setFieldErrors((prev) => ({ ...prev, rollNo: undefined }));
+                      }}
+                      placeholder="0111CA251026"
+                      className={`w-full pl-10 pr-3 py-2.5 rounded-xl border text-sm uppercase outline-none focus:ring-2 ${
+                        fieldErrors.rollNo
+                          ? "border-rose-400 bg-rose-50/40 focus:ring-rose-500"
+                          : "border-slate-200 focus:ring-indigo-500"
+                      }`}
                     />
                   </div>
+                  {fieldErrors.rollNo && (
+                    <p className="text-[11px] font-semibold text-rose-600 mt-1">{fieldErrors.rollNo}</p>
+                  )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Phone Number</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Phone Number *</label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                     <input
                       type="tel"
+                      required
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+91-98XXXXXXXX"
-                      className="w-full pl-10 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                      }}
+                      placeholder="9876543210"
+                      className={`w-full pl-10 pr-3 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 ${
+                        fieldErrors.phone
+                          ? "border-rose-400 bg-rose-50/40 focus:ring-rose-500"
+                          : "border-slate-200 focus:ring-indigo-500"
+                      }`}
                     />
                   </div>
+                  {fieldErrors.phone && (
+                    <p className="text-[11px] font-semibold text-rose-600 mt-1">{fieldErrors.phone}</p>
+                  )}
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Department</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">T.I.T. Bhopal Department</label>
                 <div className="relative">
                   <Building2 className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                   <select
@@ -349,7 +409,7 @@ export default function AuthView({ departments, onAuthenticated }: AuthViewProps
                     onChange={(e) => setDepartmentId(e.target.value)}
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-indigo-500 outline-none"
                   >
-                    <option value="">Select Department</option>
+                    <option value="">Select T.I.T. Department</option>
                     {departments.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name} ({d.code})
@@ -360,22 +420,32 @@ export default function AuthView({ departments, onAuthenticated }: AuthViewProps
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">College Email</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">College / Personal Email *</label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                   <input
                     type="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                    }}
                     placeholder="student@titbhopal.edu"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 ${
+                      fieldErrors.email
+                        ? "border-rose-400 bg-rose-50/40 focus:ring-rose-500"
+                        : "border-slate-200 focus:ring-indigo-500"
+                    }`}
                   />
                 </div>
+                {fieldErrors.email && (
+                  <p className="text-[11px] font-semibold text-rose-600 mt-1">{fieldErrors.email}</p>
+                )}
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Create Password</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Create Password *</label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
                   <input
@@ -383,11 +453,21 @@ export default function AuthView({ departments, onAuthenticated }: AuthViewProps
                     required
                     minLength={6}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                    }}
                     placeholder="Minimum 6 characters"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"
+                    className={`w-full pl-10 pr-4 py-2.5 rounded-xl border text-sm outline-none focus:ring-2 ${
+                      fieldErrors.password
+                        ? "border-rose-400 bg-rose-50/40 focus:ring-rose-500"
+                        : "border-slate-200 focus:ring-indigo-500"
+                    }`}
                   />
                 </div>
+                {fieldErrors.password && (
+                  <p className="text-[11px] font-semibold text-rose-600 mt-1">{fieldErrors.password}</p>
+                )}
               </div>
 
               <button

@@ -4,13 +4,19 @@ import edu.tit.campuscare.model.Role;
 import edu.tit.campuscare.model.User;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public class AuthDtos {
 
     public static class LoginRequest {
-        @NotBlank @Email
+        @NotBlank(message = "Email is required")
+        @Pattern(
+                regexp = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                message = "Invalid email format (e.g., student@titbhopal.edu)"
+        )
         private String email;
-        @NotBlank
+        @NotBlank(message = "Password is required")
         private String password;
 
         public String getEmail() { return email; }
@@ -20,14 +26,35 @@ public class AuthDtos {
     }
 
     public static class RegisterRequest {
-        @NotBlank
+        @NotBlank(message = "Full name is required")
         private String fullName;
-        @NotBlank @Email
+
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email address")
+        @Pattern(
+                regexp = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                message = "Please enter a valid email address (e.g., name@titbhopal.edu)"
+        )
         private String email;
-        @NotBlank
+
+        @NotBlank(message = "Password is required")
+        @Size(min = 6, message = "Password must be at least 6 characters")
         private String password;
+
+        @NotBlank(message = "RGPV / T.I.T. Enrollment Number is required")
+        @Pattern(
+                regexp = "^[0-9]{4}[A-Za-z]{2}[0-9]{6}$",
+                message = "Invalid Enrollment Number. Expected 12-character RGPV/TIT format (e.g., 0111CA251026 or 0192CS251003)"
+        )
         private String rollOrEmployeeId;
+
         private Long departmentId;
+
+        @NotBlank(message = "Phone number is required")
+        @Pattern(
+                regexp = "^(?:\\+91[- ]?)?[6-9][0-9]{9}$",
+                message = "Invalid Phone Number. Enter a valid 10-digit Indian mobile number (e.g., 9876543210 or +91-9876543210)"
+        )
         private String phone;
 
         public String getFullName() { return fullName; }
@@ -96,5 +123,18 @@ public class AuthDtos {
 
         public String getToken() { return token; }
         public UserSummary getUser() { return user; }
+    }
+
+    public static class ChangePasswordRequest {
+        @NotBlank(message = "Current password is required")
+        private String currentPassword;
+        @NotBlank(message = "New password is required")
+        @Size(min = 6, message = "New password must be at least 6 characters")
+        private String newPassword;
+
+        public String getCurrentPassword() { return currentPassword; }
+        public void setCurrentPassword(String currentPassword) { this.currentPassword = currentPassword; }
+        public String getNewPassword() { return newPassword; }
+        public void setNewPassword(String newPassword) { this.newPassword = newPassword; }
     }
 }

@@ -70,9 +70,9 @@ public class AuthController {
         student.setEmail(email);
         student.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         student.setRole(Role.STUDENT);
-        student.setRollOrEmployeeId(req.getRollOrEmployeeId());
+        student.setRollOrEmployeeId(req.getRollOrEmployeeId().trim().toUpperCase());
         student.setDesignation("Registered Student");
-        student.setPhone(req.getPhone());
+        student.setPhone(req.getPhone().trim());
         if (req.getDepartmentId() != null) {
             departmentRepository.findById(req.getDepartmentId()).ifPresent(student::setDepartment);
         }
@@ -89,5 +89,20 @@ public class AuthController {
         User user = userRepository.findByEmailIgnoreCase(authentication.getName())
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         return ApiResponse.ok(UserSummary.from(user));
+    }
+
+    @PostMapping("/change-password")
+    public ApiResponse<Void> changePassword(
+            @Valid @RequestBody ChangePasswordRequest req,
+            Authentication authentication
+    ) {
+        User user = userRepository.findByEmailIgnoreCase(authentication.getName())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (!passwordEncoder.matches(req.getCurrentPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
+        userRepository.save(user);
+        return ApiResponse.ok("Password updated successfully!", null);
     }
 }

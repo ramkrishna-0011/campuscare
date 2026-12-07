@@ -18,6 +18,8 @@ public class AdminService {
     private final DepartmentRepository departmentRepository;
     private final ComplaintCategoryRepository categoryRepository;
     private final ComplaintRepository complaintRepository;
+    private final ComplaintAssignmentRepository assignmentRepository;
+    private final ComplaintStatusHistoryRepository historyRepository;
     private final FeedbackRepository feedbackRepository;
     private final PasswordEncoder passwordEncoder;
 
@@ -26,6 +28,8 @@ public class AdminService {
             DepartmentRepository departmentRepository,
             ComplaintCategoryRepository categoryRepository,
             ComplaintRepository complaintRepository,
+            ComplaintAssignmentRepository assignmentRepository,
+            ComplaintStatusHistoryRepository historyRepository,
             FeedbackRepository feedbackRepository,
             PasswordEncoder passwordEncoder
     ) {
@@ -33,6 +37,8 @@ public class AdminService {
         this.departmentRepository = departmentRepository;
         this.categoryRepository = categoryRepository;
         this.complaintRepository = complaintRepository;
+        this.assignmentRepository = assignmentRepository;
+        this.historyRepository = historyRepository;
         this.feedbackRepository = feedbackRepository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -61,19 +67,76 @@ public class AdminService {
         if (userRepository.existsByEmailIgnoreCase(req.getEmail().trim())) {
             throw new IllegalArgumentException("An account with this email already exists");
         }
+        if (req.getRole() == Role.STUDENT) {
+            String enroll = req.getRollOrEmployeeId() != null ? req.getRollOrEmployeeId().trim() : "";
+            if (!enroll.matches("^[0-9]{4}[A-Za-z]{2}[0-9]{6}$")) {
+                throw new IllegalArgumentException("Invalid Student Enrollment Number. Expected 12-character format (e.g., 0111CA251026)");
+            }
+        }
         User user = new User();
         user.setFullName(req.getFullName().trim());
         user.setEmail(req.getEmail().trim().toLowerCase());
         user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
         user.setRole(req.getRole());
-        user.setRollOrEmployeeId(req.getRollOrEmployeeId());
+        user.setRollOrEmployeeId(req.getRollOrEmployeeId() != null ? req.getRollOrEmployeeId().trim().toUpperCase() : null);
         user.setDesignation(req.getDesignation());
-        user.setPhone(req.getPhone());
+        user.setPhone(req.getPhone() != null ? req.getPhone().trim() : null);
         if (req.getDepartmentId() != null) {
             departmentRepository.findById(req.getDepartmentId()).ifPresent(user::setDepartment);
         }
         user.setActive(true);
         return UserSummary.from(userRepository.save(user));
+    }
+
+    @Transactional
+    public void deleteUser(Long userId, User currentAdmin) {
+        if (userId.equals(currentAdmin.getId())) {
+            throw new IllegalArgumentException("You cannot delete your own active Admin account.");
+        }
+        User target = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        // 1. Delete assignments where this faculty/user was assigned
+        List<ComplaintAssignment> assignedToList = assignmentRepository.findByAssignedToId(userId);
+        if (!assignedToList.isEmpty()) {
+            assignmentRepository.deleteAll(assignedToList);
+        }
+
+        // 2. Reassign assignedBy & status history references to currentAdmin to preserve audit trail
+        List<ComplaintAssignment> assignedByList = assignmentRepository.findByAssignedById(userId);
+        for (ComplaintAssignment a : assignedByList) {
+            a.setAssignedBy(currentAdmin);
+        }
+        if (!assignedByList.isEmpty()) {
+            assignmentRepository.saveAll(assignedByList);
+        }
+
+        List<ComplaintStatusHistory> historyList = historyRepository.findByChangedById(userId);
+        for (ComplaintStatusHistory h : historyList) {
+            h.setChangedBy(currentAdmin);
+        }
+        if (!historyList.isEmpty()) {
+            historyRepository.saveAll(historyList);
+        }
+
+        // 3. Remove feedback & complaints submitted by this user
+        feedbackRepository.deleteByStudentId(userId);
+        List<Complaint> userComplaints = complaintRepository.findBySubmittedByIdOrderByCreatedAtDesc(userId);
+        for (Complaint c : userComplaints) {
+            deleteComplaint(c.getId());
+        }
+
+        userRepository.delete(target);
+    }
+
+    @Transactional
+    public void deleteComplaint(Long complaintId) {
+        Complaint c = complaintRepository.findById(complaintId)
+                .orElseThrow(() -> new IllegalArgumentException("Complaint not found"));
+        feedbackRepository.deleteByComplaintId(complaintId);
+        assignmentRepository.deleteByComplaintId(complaintId);
+        historyRepository.deleteByComplaintId(complaintId);
+        complaintRepository.delete(c);
     }
 
     @Transactional

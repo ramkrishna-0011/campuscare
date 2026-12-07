@@ -95,6 +95,12 @@ export const campusApi = {
 
   me: () => request<UserSummary>("/api/auth/me"),
 
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>("/api/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+
   getFeed: (params?: {
     mode?: ComplaintMode;
     categoryId?: number;
@@ -199,6 +205,12 @@ export const campusApi = {
 
   adminUpdateUserRole: (id: number, role: Role) =>
     request<UserSummary>(`/api/admin/users/${id}?role=${role}`, { method: "PATCH" }),
+
+  adminDeleteUser: (id: number) =>
+    request<void>(`/api/admin/users/${id}`, { method: "DELETE" }),
+
+  adminDeleteComplaint: (id: number) =>
+    request<void>(`/api/admin/complaints/${id}`, { method: "DELETE" }),
 
   adminCategories: () => request<ComplaintCategory[]>("/api/admin/categories"),
 

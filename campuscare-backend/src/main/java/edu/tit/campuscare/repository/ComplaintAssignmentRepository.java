@@ -9,4 +9,7 @@ public interface ComplaintAssignmentRepository extends JpaRepository<ComplaintAs
     List<ComplaintAssignment> findByComplaintIdOrderByAssignedAtDesc(Long complaintId);
     Optional<ComplaintAssignment> findFirstByComplaintIdAndActiveTrueOrderByAssignedAtDesc(Long complaintId);
     List<ComplaintAssignment> findByAssignedToIdAndActiveTrueOrderByAssignedAtDesc(Long assignedToUserId);
+    List<ComplaintAssignment> findByAssignedToId(Long assignedToUserId);
+    List<ComplaintAssignment> findByAssignedById(Long assignedByUserId);
+    void deleteByComplaintId(Long complaintId);
 }

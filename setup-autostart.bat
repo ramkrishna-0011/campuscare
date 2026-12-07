@@ -17,5 +17,5 @@ echo WshShell.Run "cmd /c npm run start", 0, False
 ) > "%TARGET_VBS%"
 
 echo [SUCCESS] CampusCare Auto-Start enabled in Windows Startup!
-echo Open http://localhost:3000 anytime after Windows boots.
+echo Open http://localhost:3005 anytime after Windows boots.
 pause

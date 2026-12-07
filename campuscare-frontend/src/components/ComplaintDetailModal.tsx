@@ -12,6 +12,7 @@ import {
   Printer,
   Send,
   History,
+  Trash2,
 } from "lucide-react";
 import { campusApi } from "@/lib/api";
 import type {
@@ -27,6 +28,7 @@ interface ComplaintDetailModalProps {
   staffList?: UserSummary[];
   onClose: () => void;
   onUpdated: (updated: ComplaintResponseDto) => void;
+  onDeleted?: (deletedId: number) => void;
 }
 
 const STAGES: ComplaintStatus[] = ["SUBMITTED", "ASSIGNED", "IN_PROGRESS", "RESOLVED"];
@@ -37,6 +39,7 @@ export default function ComplaintDetailModal({
   staffList = [],
   onClose,
   onUpdated,
+  onDeleted,
 }: ComplaintDetailModalProps) {
   const [statusChoice, setStatusChoice] = useState<ComplaintStatus>(complaint?.status || "IN_PROGRESS");
   const [remarks, setRemarks] = useState("");
@@ -134,11 +137,36 @@ export default function ComplaintDetailModal({
     }
   };
 
+  const handleDeleteComplaint = async () => {
+    if (!window.confirm(`Permanently delete ${complaint.trackingCode}?`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await campusApi.adminDeleteComplaint(complaint.id);
+      if (onDeleted) onDeleted(complaint.id);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete complaint");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const stageIndex = STAGES.indexOf(complaint.status);
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl max-w-3xl w-full shadow-2xl border border-slate-100 overflow-hidden my-6">
+        {/* Official Print-Only Institutional Header */}
+        <div className="hidden print:block p-5 border-b-2 border-slate-900 text-center">
+          <p className="text-sm font-extrabold uppercase tracking-wide">
+            Technocrats Institute of Technology (RGPV Bhopal, M.P.)
+          </p>
+          <p className="text-xs font-bold text-slate-600">
+            CampusCare Official Grievance &amp; Suggestion Acknowledgment Slip
+          </p>
+        </div>
+
         {/* Header */}
         <div className="bg-slate-900 text-white p-6 flex items-start justify-between">
           <div>
@@ -163,6 +191,17 @@ export default function ComplaintDetailModal({
           </div>
 
           <div className="flex items-center space-x-2">
+            {currentUser.role === "ADMIN" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleDeleteComplaint}
+                className="no-print p-2 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white transition-colors"
+                title="Admin: Delete Complaint"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => window.print()}

@@ -3,7 +3,7 @@
 **Technocrats Institute of Technology (Department of Computer Applications), RGPV Bhopal (M.P.)**
 
 ## Tech Stack (Matching Synopsis)
-- **Frontend**: Next.js 15 + TypeScript + Tailwind CSS (`campuscare-frontend`, port `3000`)
+- **Frontend**: Next.js 15 + TypeScript + Tailwind CSS (`campuscare-frontend`, port `3005`)
 - **Backend**: Java 17 target + Spring Boot 3.5.7 + Spring Security (JWT + BCrypt) + Spring Data JPA / Hibernate (`campuscare-backend`, port `8080`)
 - **Database**: PostgreSQL 18 (`campuscare_db`, port `5432`)
 
@@ -18,7 +18,7 @@
 
 ## Quick Start
 1. Run `setup-postgres.bat` once to create `campuscare_db` with your PostgreSQL password.
-2. Double-click `start-campuscare.bat` (or `start-campuscare-silent.vbs`) to launch both Spring Boot + Next.js and open `http://localhost:3000`.
+2. Double-click `start-campuscare.bat` (or `start-campuscare-silent.vbs`) to launch both Spring Boot + Next.js and open `http://localhost:3005`.
 3. Run `setup-autostart.bat` to auto-start silently whenever Windows boots.
 4. Run `stop-campuscare.bat` to stop both servers.
 

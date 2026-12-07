@@ -51,7 +51,8 @@ export default function StudentPanel({
     const q = search.trim().toLowerCase();
     return tickets.filter((t) => {
       if (t.mode !== modeTab) return false;
-      if (scopeTab === "mine" && t.submittedById !== user.id) return false;
+      if (modeTab === "COMPLAINT" && t.submittedById !== user.id) return false;
+      if (modeTab === "SUGGESTION" && scopeTab === "mine" && t.submittedById !== user.id) return false;
       if (categoryFilter !== "all" && String(t.categoryId) !== categoryFilter) return false;
       if (statusFilter !== "all" && t.status !== statusFilter) return false;
       if (
@@ -68,7 +69,10 @@ export default function StudentPanel({
   }, [tickets, modeTab, scopeTab, categoryFilter, statusFilter, search, user.id]);
 
   const myComplaintsCount = tickets.filter((t) => t.submittedById === user.id && t.mode === "COMPLAINT").length;
-  const myResolvedCount = tickets.filter((t) => t.submittedById === user.id && t.status === "RESOLVED").length;
+  const myPendingCount = tickets.filter(
+    (t) => t.submittedById === user.id && t.mode === "COMPLAINT" && t.status !== "RESOLVED" && t.status !== "REJECTED"
+  ).length;
+  const myResolvedCount = tickets.filter((t) => t.submittedById === user.id && t.mode === "COMPLAINT" && t.status === "RESOLVED").length;
 
   return (
     <div className="space-y-6">
@@ -127,12 +131,12 @@ export default function StudentPanel({
         {/* Quick Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/15">
           <div className="bg-white/10 rounded-2xl p-3">
-            <p className="text-[11px] text-indigo-200 font-semibold">Total Campus Tickets</p>
-            <p className="text-xl font-extrabold mt-0.5">{tickets.length}</p>
-          </div>
-          <div className="bg-white/10 rounded-2xl p-3">
             <p className="text-[11px] text-indigo-200 font-semibold">My Complaints</p>
             <p className="text-xl font-extrabold mt-0.5">{myComplaintsCount}</p>
+          </div>
+          <div className="bg-white/10 rounded-2xl p-3">
+            <p className="text-[11px] text-indigo-200 font-semibold">In Progress / Pending</p>
+            <p className="text-xl font-extrabold mt-0.5">{myPendingCount}</p>
           </div>
           <div className="bg-white/10 rounded-2xl p-3">
             <p className="text-[11px] text-indigo-200 font-semibold">My Resolved</p>
@@ -142,7 +146,7 @@ export default function StudentPanel({
             </p>
           </div>
           <div className="bg-white/10 rounded-2xl p-3">
-            <p className="text-[11px] text-indigo-200 font-semibold">Active Suggestions</p>
+            <p className="text-[11px] text-indigo-200 font-semibold">Campus Suggestions</p>
             <p className="text-xl font-extrabold mt-0.5">
               {tickets.filter((t) => t.mode === "SUGGESTION").length}
             </p>
@@ -150,7 +154,7 @@ export default function StudentPanel({
         </div>
       </div>
 
-      {/* 2-Mode Switcher + Scope Switcher */}
+      {/* 2-Mode Switcher + Privacy Indicator */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-xs">
         <div className="flex items-center space-x-2">
           <button
@@ -163,7 +167,7 @@ export default function StudentPanel({
             }`}
           >
             <AlertCircle className="w-4 h-4" />
-            <span>Mode 1: Complaints ({tickets.filter((t) => t.mode === "COMPLAINT").length})</span>
+            <span>Mode 1: My Complaints ({myComplaintsCount})</span>
           </button>
 
           <button
@@ -180,26 +184,32 @@ export default function StudentPanel({
           </button>
         </div>
 
-        <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl self-start">
-          <button
-            type="button"
-            onClick={() => setScopeTab("all")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
-              scopeTab === "all" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
-            }`}
-          >
-            All Campus Feed
-          </button>
-          <button
-            type="button"
-            onClick={() => setScopeTab("mine")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
-              scopeTab === "mine" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"
-            }`}
-          >
-            Only My Submissions
-          </button>
-        </div>
+        {modeTab === "COMPLAINT" ? (
+          <div className="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-bold self-start md:self-auto">
+            Private View: Sirf aapki apni complaints dikhai ja rahi hain
+          </div>
+        ) : (
+          <div className="flex items-center space-x-1.5 bg-slate-100 p-1 rounded-xl self-start">
+            <button
+              type="button"
+              onClick={() => setScopeTab("all")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                scopeTab === "all" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600"
+              }`}
+            >
+              All Suggestions
+            </button>
+            <button
+              type="button"
+              onClick={() => setScopeTab("mine")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                scopeTab === "mine" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"
+              }`}
+            >
+              My Suggestions
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Filters */}

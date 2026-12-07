@@ -4,22 +4,36 @@ import edu.tit.campuscare.model.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import java.util.List;
 import java.util.Map;
 
 public class AdminDtos {
 
     public static class CreateUserRequest {
-        @NotBlank
+        @NotBlank(message = "Full name is required")
         private String fullName;
-        @NotBlank @Email
+
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email format")
+        @Pattern(
+                regexp = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$",
+                message = "Please enter a valid email address"
+        )
         private String email;
-        @NotBlank
+
+        @NotBlank(message = "Password is required")
         private String password;
+
         @NotNull
         private Role role;
         private String rollOrEmployeeId;
         private String designation;
+
+        @Pattern(
+                regexp = "^$|^(?:\\+91[- ]?)?[6-9][0-9]{9}$",
+                message = "Invalid Phone Number. Enter a valid 10-digit Indian mobile number"
+        )
         private String phone;
         private Long departmentId;
 

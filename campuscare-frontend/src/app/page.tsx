@@ -9,6 +9,9 @@ import {
   CheckCircle2,
   Database,
   RefreshCw,
+  Bell,
+  KeyRound,
+  X,
 } from "lucide-react";
 import {
   campusApi,
@@ -50,6 +53,9 @@ export default function HomePage() {
   const [trackOpen, setTrackOpen] = useState(false);
   const [sosOpen, setSosOpen] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState<ComplaintResponseDto | null>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [pwForm, setPwForm] = useState({ current: "", next: "", msg: "" });
   const [toast, setToast] = useState<string | null>(null);
   const [backendError, setBackendError] = useState<string | null>(null);
 
@@ -214,10 +220,30 @@ export default function HomePage() {
               <span>PostgreSQL Connected</span>
             </div>
 
-            <div className="text-right hidden sm:block">
+            <button
+              type="button"
+              onClick={() => setNotificationsOpen(true)}
+              className="relative p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+              title="Recent Updates & Notifications"
+            >
+              <Bell className="w-4 h-4" />
+              {feedTickets.length > 0 && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPwForm({ current: "", next: "", msg: "" });
+                setProfileOpen(true);
+              }}
+              className="text-right hidden sm:block px-2.5 py-1 rounded-xl hover:bg-slate-100 transition-colors"
+              title="Profile & Change Password"
+            >
               <p className="text-xs font-bold text-slate-900">{user.fullName}</p>
               <p className="text-[10px] text-slate-500">{user.email}</p>
-            </div>
+            </button>
 
             <button
               type="button"
@@ -311,12 +337,134 @@ export default function HomePage() {
           await loadWorkspaceData(user);
           showToast(`Updated ${updated.trackingCode}`);
         }}
+        onDeleted={async () => {
+          setSelectedComplaint(null);
+          await loadWorkspaceData(user);
+          showToast("Ticket deleted from PostgreSQL");
+        }}
       />
+
+      {/* Notifications Modal */}
+      {notificationsOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
+              <h3 className="text-sm font-extrabold flex items-center space-x-2">
+                <Bell className="w-4 h-4 text-amber-400" />
+                <span>Recent CampusCare Activity</span>
+              </h3>
+              <button onClick={() => setNotificationsOpen(false)} className="p-1 rounded-lg hover:bg-slate-800">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 max-h-96 overflow-y-auto space-y-2.5">
+              {(user.role === "FACULTY" ? assignedTickets : feedTickets)
+                .flatMap((t) =>
+                  t.history.slice(-1).map((h) => ({
+                    ticket: t,
+                    history: h,
+                  }))
+                )
+                .slice(0, 10)
+                .map(({ ticket, history }) => (
+                  <button
+                    key={`${ticket.id}-${history.id}`}
+                    type="button"
+                    onClick={() => {
+                      setNotificationsOpen(false);
+                      setSelectedComplaint(ticket);
+                    }}
+                    className="w-full text-left p-3 rounded-2xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 transition-colors"
+                  >
+                    <div className="flex items-center justify-between text-[11px] font-bold">
+                      <span className="font-mono text-indigo-700">{ticket.trackingCode}</span>
+                      <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700">{history.newStatus}</span>
+                    </div>
+                    <p className="text-xs font-bold text-slate-900 mt-1 line-clamp-1">{ticket.title}</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">{history.remarks}</p>
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Profile & Change Password Modal */}
+      {profileOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden">
+            <div className="p-5 bg-indigo-700 text-white flex items-center justify-between">
+              <h3 className="text-sm font-extrabold flex items-center space-x-2">
+                <KeyRound className="w-4 h-4" />
+                <span>My Profile &amp; Security</span>
+              </h3>
+              <button onClick={() => setProfileOpen(false)} className="p-1 rounded-lg hover:bg-indigo-600">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <p><strong>Name:</strong> {user.fullName}</p>
+                <p><strong>Role:</strong> {user.role}</p>
+                <p><strong>ID:</strong> {user.rollOrEmployeeId || "—"}</p>
+                <p><strong>Department:</strong> {user.departmentName || "—"}</p>
+                <p><strong>Email:</strong> {user.email}</p>
+              </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  try {
+                    await campusApi.changePassword(pwForm.current, pwForm.next);
+                    setPwForm({ current: "", next: "", msg: "Password updated successfully!" });
+                  } catch (err) {
+                    setPwForm((prev) => ({
+                      ...prev,
+                      msg: err instanceof Error ? err.message : "Failed to change password",
+                    }));
+                  }
+                }}
+                className="space-y-2.5"
+              >
+                <p className="text-xs font-extrabold text-slate-800">Change Password</p>
+                <input
+                  type="password"
+                  required
+                  value={pwForm.current}
+                  onChange={(e) => setPwForm({ ...pwForm, current: e.target.value })}
+                  placeholder="Current Password"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={pwForm.next}
+                  onChange={(e) => setPwForm({ ...pwForm, next: e.target.value })}
+                  placeholder="New Password (min 6 chars)"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+                />
+                {pwForm.msg && (
+                  <p className="text-[11px] font-bold text-indigo-700">{pwForm.msg}</p>
+                )}
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                >
+                  Update Password
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
 
       <TrackModal
         isOpen={trackOpen}
         onClose={() => setTrackOpen(false)}
         onFound={(found) => setSelectedComplaint(found)}
+        myTrackingCodes={feedTickets
+          .filter((t) => t.submittedById === user.id && t.mode === "COMPLAINT")
+          .map((t) => t.trackingCode)}
       />
 
       <SosModal

@@ -103,6 +103,7 @@ public class ComplaintService {
     ) {
         return filterComplaints(complaintRepository.findAllByOrderByCreatedAtDesc(), mode, categoryId, status, priority, search)
                 .stream()
+                .filter(c -> canViewerSee(c, viewer))
                 .map(c -> toDto(c, viewer))
                 .toList();
     }
@@ -118,12 +119,14 @@ public class ComplaintService {
     public ComplaintResponseDto trackByCode(String trackingCode, User viewer) {
         Complaint complaint = complaintRepository.findByTrackingCodeIgnoreCase(trackingCode.trim())
                 .orElseThrow(() -> new IllegalArgumentException("No complaint or suggestion found with ID: " + trackingCode));
+        assertViewerCanAccess(complaint, viewer);
         return toDto(complaint, viewer);
     }
 
     public ComplaintResponseDto getById(Long id, User viewer) {
         Complaint complaint = complaintRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Complaint not found"));
+        assertViewerCanAccess(complaint, viewer);
         return toDto(complaint, viewer);
     }
 
@@ -131,6 +134,7 @@ public class ComplaintService {
     public ComplaintResponseDto toggleUpvote(Long complaintId, User user) {
         Complaint complaint = complaintRepository.findById(complaintId)
                 .orElseThrow(() -> new IllegalArgumentException("Ticket not found"));
+        assertViewerCanAccess(complaint, user);
 
         if (complaint.getUpvotedByUserIds().contains(user.getId())) {
             complaint.getUpvotedByUserIds().remove(user.getId());
@@ -139,6 +143,19 @@ public class ComplaintService {
         }
         Complaint saved = complaintRepository.save(complaint);
         return toDto(saved, user);
+    }
+
+    private boolean canViewerSee(Complaint c, User viewer) {
+        if (viewer == null || viewer.getRole() != Role.STUDENT) {
+            return true;
+        }
+        return c.getMode() == ComplaintMode.SUGGESTION || c.getSubmittedBy().getId().equals(viewer.getId());
+    }
+
+    private void assertViewerCanAccess(Complaint c, User viewer) {
+        if (!canViewerSee(c, viewer)) {
+            throw new AccessDeniedException("Access denied: Aap sirf apni hi complaints dekh aur track kar sakte hain.");
+        }
     }
 
     public List<ComplaintResponseDto> getAssignedToFaculty(User faculty) {

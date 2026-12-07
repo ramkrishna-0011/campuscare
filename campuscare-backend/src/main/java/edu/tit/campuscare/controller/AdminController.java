@@ -91,6 +91,19 @@ public class AdminController {
         return ApiResponse.ok("User updated", adminService.updateUserRoleOrDept(id, role, departmentId, designation));
     }
 
+    @DeleteMapping("/users/{id}")
+    public ApiResponse<Void> deleteUser(@PathVariable Long id, Authentication auth) {
+        User currentAdmin = complaintService.requireUserByEmail(auth.getName());
+        adminService.deleteUser(id, currentAdmin);
+        return ApiResponse.ok("User account deleted successfully", null);
+    }
+
+    @DeleteMapping("/complaints/{id}")
+    public ApiResponse<Void> deleteComplaint(@PathVariable Long id) {
+        adminService.deleteComplaint(id);
+        return ApiResponse.ok("Complaint record deleted successfully", null);
+    }
+
     @GetMapping("/categories")
     public ApiResponse<List<ComplaintCategory>> listCategories() {
         return ApiResponse.ok(adminService.listAllCategories());

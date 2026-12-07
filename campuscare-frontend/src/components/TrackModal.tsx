@@ -9,9 +9,15 @@ interface TrackModalProps {
   isOpen: boolean;
   onClose: () => void;
   onFound: (complaint: ComplaintResponseDto) => void;
+  myTrackingCodes?: string[];
 }
 
-export default function TrackModal({ isOpen, onClose, onFound }: TrackModalProps) {
+export default function TrackModal({
+  isOpen,
+  onClose,
+  onFound,
+  myTrackingCodes = [],
+}: TrackModalProps) {
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +46,7 @@ export default function TrackModal({ isOpen, onClose, onFound }: TrackModalProps
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-extrabold text-slate-900 flex items-center space-x-2">
             <Search className="w-5 h-5 text-indigo-600" />
-            <span>Track Complaint by ID</span>
+            <span>Track My Complaint by ID</span>
           </h3>
           <button onClick={onClose} className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
             <X className="w-5 h-5" />
@@ -50,17 +56,35 @@ export default function TrackModal({ isOpen, onClose, onFound }: TrackModalProps
         <form onSubmit={handleTrack} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-slate-600 mb-1.5">
-              Enter Unique Tracking ID (e.g., CC-2026-1001)
+              Enter Your Complaint Tracking ID (e.g., CC-2026-1001)
             </label>
             <input
               type="text"
               required
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="CC-2026-1001"
+              placeholder="CC-2026-XXXX"
               className="w-full px-4 py-3 rounded-xl border border-slate-200 font-mono text-sm uppercase focus:ring-2 focus:ring-indigo-500 outline-none"
             />
           </div>
+
+          {myTrackingCodes.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold text-slate-500">Your Recent Complaint IDs:</p>
+              <div className="flex flex-wrap gap-1.5">
+                {myTrackingCodes.slice(0, 4).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setCode(c)}
+                    className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-mono text-[11px] font-bold border border-indigo-200"
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {error && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
@@ -68,14 +92,7 @@ export default function TrackModal({ isOpen, onClose, onFound }: TrackModalProps
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-1">
-            <button
-              type="button"
-              onClick={() => setCode("CC-2026-1001")}
-              className="text-xs font-semibold text-indigo-600 hover:underline"
-            >
-              Try Sample: CC-2026-1001
-            </button>
+          <div className="flex items-center justify-end pt-1">
             <button
               type="submit"
               disabled={loading}

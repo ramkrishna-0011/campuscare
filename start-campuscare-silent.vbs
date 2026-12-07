@@ -1,5 +1,5 @@
 ' CampusCare Silent Background Launcher
-' Starts Spring Boot (port 8080) & Next.js (port 3000) hidden, then opens browser
+' Starts Spring Boot (port 8080) & Next.js (port 3005) hidden, then opens browser
 
 Option Explicit
 Dim WshShell, fso, scriptPath, oExec1, oExec2, out1, out2
@@ -21,8 +21,8 @@ If InStr(out1, "LISTENING") = 0 Then
     WScript.Sleep 3500
 End If
 
-' 2. Check Next.js (port 3000)
-Set oExec2 = WshShell.Exec("cmd /c netstat -aon | findstr :3000 | findstr LISTENING")
+' 2. Check Next.js (port 3005)
+Set oExec2 = WshShell.Exec("cmd /c netstat -aon | findstr :3005 | findstr LISTENING")
 Do While oExec2.Status = 0
     WScript.Sleep 100
 Loop
@@ -35,4 +35,4 @@ If InStr(out2, "LISTENING") = 0 Then
 End If
 
 ' Open Browser
-WshShell.Run "http://localhost:3000"
+WshShell.Run "http://localhost:3005"

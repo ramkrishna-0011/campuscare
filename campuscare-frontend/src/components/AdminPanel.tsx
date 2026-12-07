@@ -12,6 +12,7 @@ import {
   FolderPlus,
   Search,
   Star,
+  Trash2,
 } from "lucide-react";
 import { campusApi } from "@/lib/api";
 import ComplaintCard from "./ComplaintCard";
@@ -55,6 +56,8 @@ export default function AdminPanel({
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [userRoleFilter, setUserRoleFilter] = useState<"ALL" | Role>("ALL");
+  const [userSearch, setUserSearch] = useState("");
 
   // New user form
   const [newUser, setNewUser] = useState({
@@ -64,6 +67,7 @@ export default function AdminPanel({
     role: "FACULTY" as Role,
     rollOrEmployeeId: "",
     designation: "",
+    phone: "",
     departmentId: "",
   });
 
@@ -119,18 +123,50 @@ export default function AdminPanel({
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true);
     setMsg(null);
+    const emailOk = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(newUser.email.trim());
+    if (!emailOk) {
+      setMsg("Error: Valid email address required (e.g., user@titbhopal.edu).");
+      return;
+    }
+    if (newUser.role === "STUDENT" && !/^[0-9]{4}[A-Za-z]{2}[0-9]{6}$/.test(newUser.rollOrEmployeeId.trim())) {
+      setMsg("Error: Invalid Student Enrollment Number (Expected 12-char format e.g., 0111CA251026).");
+      return;
+    }
+    if (newUser.phone.trim() && !/^(?:\+91[- ]?)?[6-9][0-9]{9}$/.test(newUser.phone.trim())) {
+      setMsg("Error: Invalid Phone Number (Expected 10-digit Indian mobile number).");
+      return;
+    }
+    setBusy(true);
     try {
       await campusApi.adminCreateUser({
         ...newUser,
+        rollOrEmployeeId: newUser.rollOrEmployeeId.trim().toUpperCase(),
+        phone: newUser.phone.trim() || undefined,
         departmentId: newUser.departmentId ? Number(newUser.departmentId) : undefined,
       });
-      setNewUser({ fullName: "", email: "", password: "", role: "FACULTY", rollOrEmployeeId: "", designation: "", departmentId: "" });
+      setNewUser({ fullName: "", email: "", password: "", role: "FACULTY", rollOrEmployeeId: "", designation: "", phone: "", departmentId: "" });
       setMsg("New user created and saved to PostgreSQL!");
       await onRefreshAll();
     } catch (err) {
       setMsg(err instanceof Error ? err.message : "Failed to create user");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteUser = async (id: number, name: string) => {
+    if (!window.confirm(`Delete account for "${name}"? Assigned tasks will be safely unassigned.`)) {
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      await campusApi.adminDeleteUser(id);
+      setMsg(`Deleted user "${name}" successfully.`);
+      await onRefreshAll();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Failed to delete user");
     } finally {
       setBusy(false);
     }
@@ -464,6 +500,13 @@ export default function AdminPanel({
               placeholder="Designation (e.g., Lab In-Charge)"
               className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
             />
+            <input
+              type="tel"
+              value={newUser.phone}
+              onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })}
+              placeholder="Phone Number (e.g., 9876543210)"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+            />
             <select
               value={newUser.departmentId}
               onChange={(e) => setNewUser({ ...newUser, departmentId: e.target.value })}
@@ -485,8 +528,40 @@ export default function AdminPanel({
             </button>
           </form>
 
-          <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-5 overflow-x-auto">
-            <h3 className="text-sm font-extrabold text-slate-900 mb-3">Registered Campus Accounts (`users` table)</h3>
+          <div className="lg:col-span-8 bg-white rounded-3xl border border-slate-200 p-5 overflow-x-auto space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                Faculty, Students &amp; Admin Accounts (`users` table)
+              </h3>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["ALL", "FACULTY", "STUDENT", "ADMIN"] as const).map((rf) => (
+                  <button
+                    key={rf}
+                    type="button"
+                    onClick={() => setUserRoleFilter(rf)}
+                    className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
+                      userRoleFilter === rf
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-slate-50 text-slate-600 border-slate-200"
+                    }`}
+                  >
+                    {rf}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Search faculty or student by name, email, or ID..."
+                className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs outline-none"
+              />
+            </div>
+
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
@@ -494,15 +569,26 @@ export default function AdminPanel({
                   <th className="py-2 pr-3">Role</th>
                   <th className="py-2 pr-3">Department</th>
                   <th className="py-2 pr-3">Status</th>
-                  <th className="py-2">Action</th>
+                  <th className="py-2">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {users.map((u) => (
+                {users
+                  .filter((u) => userRoleFilter === "ALL" || u.role === userRoleFilter)
+                  .filter((u) => {
+                    const q = userSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      u.fullName.toLowerCase().includes(q) ||
+                      u.email.toLowerCase().includes(q) ||
+                      (u.rollOrEmployeeId || "").toLowerCase().includes(q)
+                    );
+                  })
+                  .map((u) => (
                   <tr key={u.id}>
                     <td className="py-2.5 pr-3">
                       <p className="font-bold text-slate-900">{u.fullName}</p>
-                      <p className="text-[11px] text-slate-500">{u.email} • {u.rollOrEmployeeId}</p>
+                      <p className="text-[11px] text-slate-500">{u.email} • {u.rollOrEmployeeId || "—"}</p>
                     </td>
                     <td className="py-2.5 pr-3">
                       <select
@@ -522,7 +608,7 @@ export default function AdminPanel({
                         {u.active ? "Active" : "Disabled"}
                       </span>
                     </td>
-                    <td className="py-2.5">
+                    <td className="py-2.5 flex items-center space-x-2">
                       <button
                         type="button"
                         disabled={busy || u.id === user.id}
@@ -530,6 +616,15 @@ export default function AdminPanel({
                         className="text-[11px] font-bold text-indigo-600 hover:underline disabled:opacity-40"
                       >
                         {u.active ? "Disable" : "Enable"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || u.id === user.id}
+                        onClick={() => handleDeleteUser(u.id, u.fullName)}
+                        title="Delete User / Faculty"
+                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-30 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>

@@ -6,4 +6,6 @@ import java.util.List;
 
 public interface ComplaintStatusHistoryRepository extends JpaRepository<ComplaintStatusHistory, Long> {
     List<ComplaintStatusHistory> findByComplaintIdOrderByChangedAtAsc(Long complaintId);
+    List<ComplaintStatusHistory> findByChangedById(Long changedByUserId);
+    void deleteByComplaintId(Long complaintId);
 }

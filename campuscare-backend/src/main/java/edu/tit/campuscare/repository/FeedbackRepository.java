@@ -7,4 +7,6 @@ import java.util.Optional;
 public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
     Optional<Feedback> findByComplaintId(Long complaintId);
     boolean existsByComplaintId(Long complaintId);
+    void deleteByComplaintId(Long complaintId);
+    void deleteByStudentId(Long studentId);
 }

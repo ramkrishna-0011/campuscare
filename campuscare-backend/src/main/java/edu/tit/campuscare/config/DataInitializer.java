@@ -44,17 +44,32 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (departmentRepository.count() > 0) {
+        // Ensure all Technocrats Institute of Technology (T.I.T. Bhopal) Departments exist
+        Department mca = ensureDepartment("Department of Computer Applications (MCA)", "MCA", "Academic MCA Block & Labs");
+        ensureDepartment("Computer Science & Engineering (CSE)", "CSE", "CSE Classrooms, Labs & Networking");
+        ensureDepartment("CSE - Artificial Intelligence & Machine Learning", "CSE-AIML", "AI & ML Specialization");
+        ensureDepartment("CSE - Data Science", "CSE-DS", "Data Science & Analytics");
+        ensureDepartment("CSE - Cyber Security", "CSE-CS", "Cyber Security & Forensics");
+        ensureDepartment("Information Technology (IT)", "IT", "IT Department & Software Labs");
+        ensureDepartment("Electronics & Communication Engineering (ECE)", "ECE", "ECE Block & Communication Labs");
+        ensureDepartment("Electrical & Electronics Engineering (EX)", "EX", "Electrical Machines & Power Labs");
+        ensureDepartment("Mechanical Engineering (ME)", "ME", "Mechanical Workshops & CAD Labs");
+        ensureDepartment("Civil Engineering (CE)", "CE", "Civil Engineering & Structural Labs");
+        ensureDepartment("Master of Business Administration (MBA)", "MBA", "Management Studies & Seminar Hall");
+        ensureDepartment("TIT College of Pharmacy (B.Pharm / M.Pharm)", "PHARM", "Pharmacy Labs & Dispensary");
+        ensureDepartment("Applied Sciences & Humanities (First Year)", "ASH", "First Year Physics, Chemistry & Maths");
+        ensureDepartment("Central Library", "LIB", "Reading Hall, Digital Library & Book Bank");
+        ensureDepartment("Hostel & Mess Administration", "HOSTEL", "Boys & Girls Hostels, Mess & Water Coolers");
+        ensureDepartment("Training & Placement Cell (T&P)", "TNP", "Campus Placement Drives & Auditorium");
+        Department estate = ensureDepartment("Estate & Electrical Maintenance", "ESTATE", "Electricity, Lighting, Plumbing & Civil");
+        Department itCell = ensureDepartment("Campus IT & Wi-Fi Cell", "ITCELL", "Campus Internet, Wi-Fi & Smart Boards");
+        Department sanitation = ensureDepartment("Housekeeping & Sanitation", "SAN", "Washrooms, Cleanliness & Drinking Water");
+        Department security = ensureDepartment("Anti-Ragging & Campus Security", "SEC", "Student Safety, Gate & Discipline Cell");
+        ensureDepartment("Bus & Campus Transport", "TRANS", "College Bus Routes & Parking");
+
+        if (categoryRepository.count() > 0) {
             return;
         }
-
-        // 1. Seed Departments (Technocrats Institute of Technology - CampusCare)
-        Department mca = departmentRepository.save(new Department("Department of Computer Applications (MCA)", "MCA", "Academic MCA Block & Labs"));
-        Department cse = departmentRepository.save(new Department("Computer Science & Engineering", "CSE", "CSE Classrooms & Networking"));
-        Department estate = departmentRepository.save(new Department("Estate & Electrical Maintenance", "ESTATE", "Electricity, Lighting, Plumbing & Civil"));
-        Department itCell = departmentRepository.save(new Department("Campus IT & Wi-Fi Cell", "ITCELL", "Campus Internet, Wi-Fi & Smart Boards"));
-        Department sanitation = departmentRepository.save(new Department("Housekeeping & Sanitation", "SAN", "Washrooms, Cleanliness & Drinking Water"));
-        Department security = departmentRepository.save(new Department("Anti-Ragging & Campus Security", "SEC", "Student Safety, Gate & Discipline Cell"));
 
         // 2. Seed Complaint Categories matching Synopsis Scope
         ComplaintCategory classroomCat = createCat("Classroom & Furniture", "classroom-furniture", "Desks, benches, boards, fans and projectors", 48, mca);
@@ -186,6 +201,11 @@ public class DataInitializer implements CommandLineRunner {
                 List.of(student1.getId(), student2.getId()),
                 null
         );
+    }
+
+    private Department ensureDepartment(String name, String code, String description) {
+        return departmentRepository.findByCodeIgnoreCase(code)
+                .orElseGet(() -> departmentRepository.save(new Department(name, code, description)));
     }
 
     private ComplaintCategory createCat(String name, String slug, String desc, int sla, Department dept) {
