@@ -1,34 +1,69 @@
-# CampusCare - Complaint & Suggestion Management System
+# JanSetu — Smart Civic Connect
 
-**Technocrats Institute of Technology (Department of Computer Applications), RGPV Bhopal (M.P.)**
+**Tagline:** *Your City, Your Voice, Your Responsibility.*
 
-## Tech Stack (Matching Synopsis)
-- **Frontend**: Next.js 15 + TypeScript + Tailwind CSS (`campuscare-frontend`, port `3005`)
-- **Backend**: Java 17 target + Spring Boot 3.5.7 + Spring Security (JWT + BCrypt) + Spring Data JPA / Hibernate (`campuscare-backend`, port `8080`)
-- **Database**: PostgreSQL 18 (`campuscare_db`, port `5432`)
+JanSetu is a full-stack Smart Civic Complaint, Road & Traffic Monitoring, and Public Participation Platform connecting citizens with Municipal Corporations, city departments, and Traffic Authorities.
 
-## Database Tables (Auto-managed by JPA/Hibernate)
-1. `users`
-2. `departments`
-3. `complaint_categories`
-4. `complaints`
-5. `complaint_assignments`
-6. `complaint_status_history`
-7. `feedback`
+## Technology Stack
 
-## Quick Start
-1. Run `setup-postgres.bat` once to create `campuscare_db` with your PostgreSQL password.
-2. Double-click `start-campuscare.bat` (or `start-campuscare-silent.vbs`) to launch both Spring Boot + Next.js and open `http://localhost:3005`.
-3. Run `setup-autostart.bat` to auto-start silently whenever Windows boots.
-4. Run `stop-campuscare.bat` to stop both servers.
+- **Frontend:** Next.js 15 (App Router, TypeScript), Tailwind CSS v4, Lucide React, Leaflet + OpenStreetMap (`campuscare-frontend`, port `3005`)
+- **Backend:** Java 17 target, Spring Boot 3.5.7, Spring Security (JWT + BCrypt), Spring Data JPA / Hibernate, Spring Mail (`campuscare-backend`, port `8080`)
+- **Database:** PostgreSQL (`jansetu_db`, port `5432`)
 
-## ☁️ Easy Cloud & Docker Deployment
-See **[DEPLOY.md](./DEPLOY.md)** for step-by-step instructions to deploy effortlessly on:
-- **Vercel (Frontend) + Render (Spring Boot Docker) + Neon/Render (PostgreSQL)** — 100% Free Tier ready
-- **1-Click Render Blueprint** via `render.yaml`
-- **1-Command Docker Compose** via `docker compose up -d --build`
+## Key Features
+
+- **4 Role-Based Portals:** Citizen (`CITIZEN`), Municipal Officer (`MUNICIPAL_OFFICER`), Traffic Authority (`TRAFFIC_AUTHORITY`), City Admin (`ADMIN`)
+- **Complaint Lifecycle & Auto-Routing:** 8-stage workflow (`SUBMITTED`, `UNDER_REVIEW`, `ACCEPTED`, `ASSIGNED`, `IN_PROGRESS`, `RESOLVED`, `REOPENED`, `REJECTED`), unique tracking IDs (`JS-...`), media attachments (photos/videos), work completion proof uploads, support & follow toggles, citizen feedback & ratings
+- **Time-Based Escalation Scheduler:** Configurable 3-day inactivity reminders and 7-day automatic escalation to Senior Officer / Admin (never escalates resolved tickets)
+- **OpenStreetMap + Leaflet Geolocation:** Interactive issue map, pin picker, privacy-first opt-in GPS capture, nearby Haversine civic issue discovery
+- **Road & Traffic Management:** Potholes, traffic congestion, broken traffic signals, road blockages, authority-verified diversion routes, and traffic advisories
+- **Public Participation & Social Events:** Citizen improvement ideas, community voting, moderated comments, cleanliness/tree-plantation event registration
+- **Privacy & Security:** Citizen emails/phones never exposed on public feeds or maps; RBAC protection; administrative audit logs; privacy-safe sponsored awareness campaigns
+
+## PostgreSQL Setup (`jansetu_db`)
+
+1. Ensure PostgreSQL is running on `localhost:5432`.
+2. Create the database:
+   ```sql
+   CREATE DATABASE jansetu_db;
+   ```
+3. Configure credentials in `campuscare-backend/config/application.properties` (kept local/untracked) or environment variables:
+   - `DB_HOST=localhost`
+   - `DB_PORT=5432`
+   - `DB_NAME=jansetu_db`
+   - `DB_USER=postgres`
+   - `DB_PASSWORD=<your-postgres-password>`
+   - Optional SMTP email alerts: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (notifications safely fall back to the in-app notification center when SMTP is unset).
+
+Tables are auto-created and normalized via Hibernate (`ddl-auto=update`) with initial Bhopal municipal seed data on first startup.
+
+## Running Locally
+
+### 1. Start Spring Boot Backend (Port `8080`)
+```powershell
+cd campuscare-backend
+mvn clean package -DskipTests
+java -jar target/campuscare-backend-1.0.0.jar
+```
+
+### 2. Start Next.js Frontend (Port `3005`)
+```powershell
+cd campuscare-frontend
+npm install
+npm run build
+npm run start
+```
+Open `http://localhost:3005` in your browser. Next.js proxies `/api/*` requests cleanly (including multipart image/video uploads) to `http://127.0.0.1:8080`.
 
 ## Pre-Seeded Demo Accounts
-- **Student**: `ramkrishna@titbhopal.edu` / `student123`
-- **Faculty / HOD**: `rohit.khare@titbhopal.edu` / `faculty123`
-- **Admin**: `admin@titbhopal.edu` / `admin123`
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| Citizen | `aarav@jansetu.in` | `citizen123` |
+| Municipal Officer | `officer@jansetu.in` | `officer123` |
+| Traffic Authority | `traffic@jansetu.in` | `traffic123` |
+| Administrator | `admin@jansetu.in` | `admin123` |
+
+## Docker Compose
+
+See `docker-compose.yml` and [DEPLOY.md](./DEPLOY.md) for containerized deployment (`POSTGRES_DB=jansetu_db`, port `3005` frontend, port `8080` backend).
